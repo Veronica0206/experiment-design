@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Experiment Design: plan trials and experiments with Claude</title>
+<meta name="description" content="Ask Claude to plan a clinical trial or an experiment. Tested statistical code does the calculations.">
+<meta property="og:title" content="Experiment Design: plan trials and experiments with Claude">
+<meta property="og:description" content="Ask Claude to plan a clinical trial or an experiment. Tested statistical code does the calculations.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://veronica0206.github.io/experiment-design/">
+<meta property="og:image" content="https://veronica0206.github.io/experiment-design/icon.png">
+<link rel="canonical" href="https://veronica0206.github.io/experiment-design/">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<style>
+:root {
+  color-scheme: light;
+  --page: #ffffff; --panel: #f6f7f9; --line: #e3e5e8; --ink: #191919; --soft: #5c5f66;
+  --accent: #1b64be; --accent-ink: #ffffff;
+  --go: #257de0; --consider: #f47230; --nogo: #00b894;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --page: #191919; --panel: #222326; --line: #36383c; --ink: #efefef; --soft: #a8abb1;
+    --accent: #6aabf1; --accent-ink: #10233b;
+    --go: #338ced; --consider: #e76624; --nogo: #00a888;
+  }
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+body {
+  margin: 0; background: var(--page); color: var(--ink);
+  font: 17px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+main, footer { max-width: 860px; margin: 0 auto; padding: 0 24px; }
+header { max-width: 860px; margin: 0 auto; padding: 72px 24px 40px; }
+h1 { font-size: clamp(2rem, 6vw, 2.9rem); line-height: 1.12; letter-spacing: -0.02em; margin: 0 0 16px; }
+h2 { font-size: 1.5rem; line-height: 1.25; letter-spacing: -0.01em; margin: 64px 0 12px; }
+h3 { font-size: 1.1rem; line-height: 1.35; margin: 0 0 12px; }
+p { margin: 0 0 16px; }
+a { color: var(--accent); text-underline-offset: 3px; }
+.lead { font-size: 1.25rem; line-height: 1.5; max-width: 34em; }
+.by { color: var(--soft); }
+.buttons { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 28px; }
+.button {
+  display: inline-block; padding: 11px 20px; border-radius: 8px; text-decoration: none; font-weight: 600;
+  border: 1px solid var(--accent); color: var(--accent);
+}
+.button.main { background: var(--accent); color: var(--accent-ink); }
+a:focus-visible, button:focus-visible, summary:focus-visible, svg:focus-visible, code:focus-visible {
+  outline: 3px solid var(--accent); outline-offset: 3px; border-radius: 6px;
+}
+.scroll { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 0.95rem; }
+th, td { text-align: left; vertical-align: top; padding: 10px 14px 10px 0; border-bottom: 1px solid var(--line); }
+th { font-weight: 600; }
+thead th { color: var(--soft); font-size: 0.85rem; }
+td.name { white-space: nowrap; }
+td.number, th.number { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.example { border: 1px solid var(--line); border-radius: 12px; padding: 24px; margin: 20px 0; }
+.ask {
+  background: var(--panel); border-radius: 10px; padding: 12px 16px; margin: 0 0 18px;
+}
+.ask b { display: block; font-size: 0.8rem; color: var(--soft); font-weight: 600; }
+.example p:last-child, .example table:last-child { margin-bottom: 0; }
+.note { color: var(--soft); font-size: 0.92rem; }
+ol.steps { padding-left: 1.3em; }
+ol.steps li { margin-bottom: 10px; }
+.address { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 8px 0 4px; }
+code {
+  font: 0.92em ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  background: var(--panel); border-radius: 6px; padding: 6px 10px; overflow-wrap: anywhere;
+}
+pre { margin: 0; }
+pre code { display: block; overflow-x: auto; }
+.whole { white-space: nowrap; }
+button {
+  font: inherit; font-size: 0.9rem; padding: 5px 14px; border-radius: 6px; cursor: pointer;
+  border: 1px solid var(--line); background: var(--page); color: var(--ink);
+}
+ul { padding-left: 1.2em; margin: 0 0 16px; }
+li { margin-bottom: 6px; }
+figure { margin: 0 0 8px; position: relative; }
+figcaption { font-weight: 600; margin-bottom: 2px; }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 18px; font-size: 0.88rem; color: var(--soft); margin: 6px 0; }
+.legend i { display: inline-block; width: 18px; height: 0; border-top: 3px solid; border-radius: 2px; vertical-align: middle; margin-right: 6px; }
+svg { display: block; width: 100%; height: 320px; touch-action: pan-y; }
+svg text { fill: var(--soft); font-size: 13px; }
+svg .name { fill: var(--ink); font-weight: 600; paint-order: stroke; stroke: var(--page); stroke-width: 6px; stroke-linejoin: round; }
+.tip {
+  position: absolute; pointer-events: none; background: var(--page); color: var(--ink); border: 1px solid var(--line);
+  border-radius: 8px; padding: 8px 12px; font-size: 0.85rem; line-height: 1.5; box-shadow: 0 4px 14px rgb(0 0 0 / 0.14);
+  white-space: nowrap;
+}
+.tip i { display: inline-block; width: 14px; border-top: 3px solid; vertical-align: middle; margin-right: 7px; }
+.tip b { font-variant-numeric: tabular-nums; }
+summary { cursor: pointer; color: var(--accent); font-size: 0.92rem; }
+details table { margin-top: 8px; }
+footer { border-top: 1px solid var(--line); margin-top: 72px; padding-top: 24px; padding-bottom: 56px; color: var(--soft); font-size: 0.92rem; }
+@media (max-width: 560px) {
+  body { font-size: 16px; }
+  header { padding-top: 44px; }
+  .example { padding: 18px 16px; }
+}
+</style>
+</head>
+<body>
+<header>
+  <h1>Experiment Design</h1>
+  <p class="lead">Ask Claude to plan a clinical trial or an experiment. Tested statistical code does the calculations. Automatic checks run on every result before you see it, and the answer says what they do not cover.</p>
+  <p class="by">Built by Jin (Veronica) Liu, Ph.D. in Biostatistics · <a href="https://www.linkedin.com/in/veronica26">LinkedIn</a> · <a href="https://github.com/Veronica0206">GitHub</a></p>
+  <div class="buttons">
+    <a class="button main" href="#add">Add it to Claude</a>
+    <a class="button" href="#examples">See examples</a>
+  </div>
+</header>
+
+<main>
+  <h2 id="can" style="margin-top:24px">What you can ask for</h2>
+  <div class="scroll"><table>
+    <tbody>
+      <tr><th scope="row">Trial size</th><td>Sample size for a target power, for response rates, means, survival times and event rates, with one arm or two</td></tr>
+      <tr><th scope="row">Go or no-go rules</th><td>How often a Bayesian decision rule ends in GO, CONSIDER or <span class="whole">NO-GO</span> for each true effect</td></tr>
+      <tr><th scope="row">Master protocols</th><td>Simulated basket, umbrella and platform trials, with power and false-positive rates</td></tr>
+      <tr><th scope="row">Comparisons across trials</th><td>Bucher indirect comparison of published results, and a demonstration of matching-adjusted indirect comparison (MAIC) on simulated patients</td></tr>
+      <tr><th scope="row">Meta-analysis</th><td>Pooled results of published studies, with fixed or random effects</td></tr>
+      <tr><th scope="row">Other experiments</th><td>A/B tests, factorial and fractional factorial designs, response-surface designs</td></tr>
+    </tbody>
+  </table></div>
+
+  <h2 id="examples">Examples</h2>
+  <p>These answers came from the server. Ask the same question in Claude to try it yourself.</p>
+
+  <section class="example">
+    <h3>How many visitors does an A/B test need?</h3>
+    <p class="ask"><b>Ask</b>Our sign-up rate is 10%. How many visitors do we need to detect a rise to 12%?</p>
+    <p><b>3,839 visitors in each group</b>, 7,678 in total, for 80% power with a two-sided alpha of 0.05.</p>
+  </section>
+
+  <section class="example">
+    <h3>How large should the trial be?</h3>
+    <p class="ask"><b>Ask</b>A confirmatory trial compares a new drug with control. We expect the response rate to rise from 30% to 45%. How many patients do we need for 80% and for 90% power, at a one-sided alpha of 0.025?</p>
+    <div class="scroll"><table><thead><tr><th>Target power</th><th class="number">New drug</th><th class="number">Control</th><th class="number">Total</th><th class="number">Power reached</th></tr></thead><tbody><tr><td>80%</td><td class="number">163</td><td class="number">163</td><td class="number"><b>326</b></td><td class="number">80.1%</td></tr><tr><td>90%</td><td class="number">216</td><td class="number">216</td><td class="number"><b>432</b></td><td class="number">90.1%</td></tr></tbody></table></div>
+    <p class="note" style="margin-top:12px">Pooled z test, with power summed exactly over every possible result.</p>
+  </section>
+
+  <section class="example">
+    <h3>How often would the trial say go?</h3>
+    <p class="ask"><b>Ask</b>Simulate a confirmatory trial that compares a new drug with control, sized for 90% power at a one-sided alpha of 0.025. We expect the response rate to rise from 30% to 45%. How often does it end in GO, CONSIDER or <span class="whole">NO-GO</span>, depending on the drug's true response rate?</p>
+    <p>With 216 patients per arm, the trial ends in <b>GO 63.5%</b> of the time if the drug truly reaches 45%, and 0.1% of the time if it does nothing.</p>
+    <figure>
+      <figcaption>Share of trials that end in each decision (5,000 simulated trials for each true response rate)</figcaption>
+      <div class="legend"><span><i style="border-color:var(--go)"></i>GO</span><span><i style="border-color:var(--consider)"></i>CONSIDER</span><span><i style="border-color:var(--nogo)"></i>NO-GO</span></div>
+      <svg id="decide" height="320" tabindex="0" role="img" aria-label="Line chart. As the drug's true response rate rises from 20% to 70%, NO-GO falls from 100% to 0%, CONSIDER peaks at 39% near 40%, and GO rises to 100%. The table below the chart has every value."></svg>
+      <div class="tip" id="decide-tip" hidden></div>
+    </figure>
+    <details><summary>Show the numbers</summary><div class="scroll"><table><thead><tr><th>True response rate</th><th class="number">GO</th><th class="number">CONSIDER</th><th class="number">NO-GO</th></tr></thead><tbody><tr><td>20%</td><td class="number">0.0%</td><td class="number">0.0%</td><td class="number">100.0%</td></tr><tr><td>25%</td><td class="number">0.0%</td><td class="number">0.1%</td><td class="number">99.9%</td></tr><tr><td>30%</td><td class="number">0.1%</td><td class="number">2.6%</td><td class="number">97.3%</td></tr><tr><td>35%</td><td class="number">3.3%</td><td class="number">18.4%</td><td class="number">78.3%</td></tr><tr><td>40%</td><td class="number">22.8%</td><td class="number">39.4%</td><td class="number">37.8%</td></tr><tr><td>45%</td><td class="number">63.5%</td><td class="number">28.7%</td><td class="number">7.8%</td></tr><tr><td>50%</td><td class="number">92.0%</td><td class="number">7.4%</td><td class="number">0.6%</td></tr><tr><td>55%</td><td class="number">99.4%</td><td class="number">0.6%</td><td class="number">0.0%</td></tr><tr><td>60%</td><td class="number">100.0%</td><td class="number">0.0%</td><td class="number">0.0%</td></tr><tr><td>65%</td><td class="number">100.0%</td><td class="number">0.0%</td><td class="number">0.0%</td></tr><tr><td>70%</td><td class="number">100.0%</td><td class="number">0.0%</td><td class="number">0.0%</td></tr></tbody></table></div></details>
+    <p class="note" style="margin-top:14px">GO means at least a 90% posterior probability that the new drug beats control by 7.5 percentage points or more, half of the planned effect. CONSIDER means 60% to 90%. You can change these rules.</p>
+  </section>
+
+  <section class="example">
+    <h3>What if three drugs share one control arm?</h3>
+    <p class="ask"><b>Ask</b>Simulate a two-stage umbrella trial of three drugs with 60 patients per arm at each stage and a one-sided alpha of 0.025. Control patients respond 20% of the time. Two drugs raise that to 40% and the third does nothing.</p>
+    <div class="scroll"><table><thead><tr><th>Drug</th><th>In truth</th><th class="number">Declared effective</th></tr></thead><tbody><tr><td class="name">Drug 1</td><td>raises response to 40%</td><td class="number"><b>79.0%</b></td></tr><tr><td class="name">Drug 2</td><td>raises response to 40%</td><td class="number"><b>79.9%</b></td></tr><tr><td class="name">Drug 3</td><td>no effect</td><td class="number"><b>0.6%</b></td></tr></tbody></table></div>
+    <p class="note" style="margin-top:12px">Out of 10,000 simulated trials. A drug that looks unpromising after the first stage stops early, and the final tests split the alpha across the three drugs. The average trial enrolled 421 patients, against 480 without early stopping.</p>
+  </section>
+
+  <section class="example">
+    <h3>How do two drugs compare when no trial tested both?</h3>
+    <p class="ask"><b>Ask</b>Run the example MAIC. Compare response on Drug A with Drug C, using placebo as the common comparator.</p>
+    <p>Drug A and Drug C were each tested against placebo, in different trials. The Drug C trial reported an odds ratio of 1.50 against placebo (1.00 to 2.25). The patients in the two trials differ, so the method reweights the Drug A trial to match the Drug C trial.</p>
+    <div class="scroll"><table><thead><tr><th></th><th class="number">Drug A trial</th><th class="number">After weighting</th><th class="number">Drug C trial</th></tr></thead><tbody><tr><td>Mean age</td><td class="number">58.0</td><td class="number">61.0</td><td class="number">61.0</td></tr><tr><td>Had prior therapy</td><td class="number">35.5%</td><td class="number">45.0%</td><td class="number">45.0%</td></tr><tr><td>Mean baseline score</td><td class="number">5.8</td><td class="number">6.3</td><td class="number">6.3</td></tr></tbody></table></div>
+    <p style="margin-top:16px"><b>Odds ratio 1.27</b> for response with Drug A against Drug C (95% interval 0.70 to 2.32). Weighting leaves an effective sample of 311 of the 400 patients.</p>
+    <p class="note">Both drugs and all patients in this example are simulated.</p>
+  </section>
+
+  <h2 id="add">Add it to Claude</h2>
+  <p>Experiment Design is a connector: an add-on that lets Claude send the settings of your question to this server and bring back the result. You add it once.</p>
+  <ol class="steps">
+    <li>Open <a href="https://claude.ai/customize/connectors">Connectors in Claude</a> and choose <b>Add</b>, then <b>Add custom connector</b>.</li>
+    <li>Paste this address. If Claude asks for a name, use <b>Experiment Design</b>.
+      <div class="address"><code id="address">https://experiment-design-575038583325.us-central1.run.app/mcp</code><button type="button" id="copy">Copy</button></div></li>
+    <li>Choose <b>Continue</b>. If Claude asks how to sign in, choose <b>No sign-in</b>. Choose <b>Add</b>, then <b>Connect</b> if that button appears.</li>
+    <li>In a chat, open the <b>+</b> menu, find Experiment Design under <b>Connectors</b> or <b>Plugins</b>, and turn it on. Then ask your question, and allow the tool if Claude asks.</li>
+  </ol>
+  <p class="note">It is free, and it works with a free Claude account, which can hold one custom connector. On a Team or Enterprise plan, an owner has to add it first. In Claude Code, run this command instead:</p>
+  <pre><code tabindex="0">claude mcp add --transport http --scope user experiment-design https://experiment-design-575038583325.us-central1.run.app/mcp</code></pre>
+
+  <h2 id="limits">Limits</h2>
+  <ul>
+    <li>Everyone shares one small server. It runs one analysis at a time, and the others wait in line. The answers on this page took 11 to 33 seconds. An analysis that needs more than about four minutes, waiting included, is stopped.</li>
+    <li>The server runs up to 60 analyses an hour and 50 hours a month, and starts again on the 1st.</li>
+    <li>It takes no patient data, so a MAIC runs only on the simulated patients that come with it.</li>
+    <li>It does not make randomization lists.</li>
+    <li>It is a planning aid. Have a statistician review the assumptions and results before you use them for a real study.</li>
+  </ul>
+
+  <h2 id="privacy">Privacy policy</h2>
+  <ul>
+    <li><b>What the server receives:</b> the settings Claude sends for a calculation, such as response rates, sample sizes, published study results and treatment names. It asks for no name, email address or account. Do not put personal or confidential information in a question.</li>
+    <li><b>What it keeps:</b> nothing from your question or its answer. Working files are deleted when the answer is sent.</li>
+    <li><b>Logs:</b> Google Cloud hosts the server. It records the time, size and outcome of each request, the network address it came from and the program that sent it, and deletes these records after 30 days. They are used only to run the server, enforce its limits and fix problems. Requests from claude.ai and the Claude desktop and mobile apps carry Anthropic's address, not yours. With the Claude Code command above, they carry your own.</li>
+    <li><b>Sharing:</b> no data is sold, shared or used for advertising or training.</li>
+    <li><b>Your chat:</b> Anthropic handles it under <a href="https://www.anthropic.com/legal/privacy">its own privacy policy</a> or, for a company account, under its agreement with your company.</li>
+    <li><b>This page:</b> it has no cookies or trackers. GitHub hosts it and logs visitors' network addresses for security.</li>
+    <li><b>Contact:</b> Jin (Veronica) Liu runs the server. For privacy questions, message me on <a href="https://www.linkedin.com/in/veronica26">LinkedIn</a>. This policy was last changed on 17 December 2026.</li>
+  </ul>
+
+  <h2 id="help">Questions and problems</h2>
+  <ul>
+    <li>If Claude cannot reach the server, try again after a minute. It may be waking up.</li>
+    <li>If Claude says that an input is missing or does not fit, give the value it names.</li>
+    <li>For anything else, open an <a href="https://github.com/Veronica0206/experiment-design/issues">issue on GitHub</a> or message me on <a href="https://www.linkedin.com/in/veronica26">LinkedIn</a>. Issues are public, so leave out anything confidential.</li>
+    <li>To report a security problem privately, use <a href="https://github.com/Veronica0206/experiment-design/security/advisories/new">this form on GitHub</a>.</li>
+  </ul>
+</main>
+
+<footer>
+  <p>© 2026 Jin (Veronica) Liu. This is independent work and is not made or endorsed by Anthropic. Updated 17 December 2026.</p>
+</footer>
+
+<script>
+document.getElementById("copy").addEventListener("click", async (event) => {
+  const address = document.getElementById("address");
+  try {
+    await navigator.clipboard.writeText(address.textContent);
+    event.target.textContent = "Copied";
+    setTimeout(() => { event.target.textContent = "Copy"; }, 2000);
+  } catch {
+    getSelection().selectAllChildren(address);
+  }
+});
+
+const rows = [[0.2, 0, 0, 1], [0.25, 0.0002, 0.0012, 0.9986], [0.3, 0.0012, 0.0262, 0.9726], [0.35, 0.0332, 0.1842, 0.7826], [0.4, 0.2284, 0.3936, 0.378], [0.45, 0.635, 0.2872, 0.0778], [0.5, 0.9196, 0.0742, 0.0062], [0.55, 0.9942, 0.0058, 0], [0.6, 1, 0, 0], [0.65, 1, 0, 0], [0.7, 1, 0, 0]];
+const series = [["GO", "go", 1], ["CONSIDER", "consider", 2], ["NO-GO", "nogo", 3]];
+const svg = document.getElementById("decide");
+const tip = document.getElementById("decide-tip");
+const [low, high] = [rows[0][0], rows.at(-1)[0]];
+const height = 320;
+const box = { left: 46, top: 34, bottom: height - 50 };
+const x = (value) => box.left + (value - low) / (high - low) * (box.right - box.left);
+const y = (value) => box.bottom - value * (box.bottom - box.top);
+const percent = (value) => `${(100 * value).toFixed(value > 0 && value < 0.1 ? 1 : 0)}%`;
+let hair, dots, shown = -1;
+function draw(name, attributes, text) {
+  const node = document.createElementNS("http://www.w3.org/2000/svg", name);
+  for (const [key, value] of Object.entries(attributes)) node.setAttribute(key, value);
+  if (text !== undefined) node.textContent = text;
+  svg.append(node);
+  return node;
+}
+function render() {
+  const width = Math.max(280, svg.parentElement.clientWidth);
+  box.right = width - 20;
+  svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
+  svg.replaceChildren();
+  for (const value of [0, 0.25, 0.5, 0.75, 1]) {
+    draw("line", { x1: box.left, x2: box.right, y1: y(value), y2: y(value), stroke: "var(--line)" });
+    draw("text", { x: box.left - 8, y: y(value) + 4, "text-anchor": "end" }, percent(value));
+  }
+  for (let value = low; value <= high + 1e-9; value += 0.1) {
+    draw("text", { x: x(value), y: box.bottom + 20, "text-anchor": "middle" }, `${Math.round(100 * value)}%`);
+  }
+  draw("text", { x: (box.left + box.right) / 2, y: box.bottom + 43, "text-anchor": "middle" }, "True response rate with the new drug");
+  for (const [value, label, anchor, dx] of [[0.3, "No effect: 30%", "end", 12], [0.45, "Planned: 45%", "start", -12]]) {
+    draw("line", { x1: x(value), x2: x(value), y1: box.top - 8, y2: box.bottom, stroke: "var(--soft)", "stroke-width": 1.5, "stroke-dasharray": "6 4" });
+    draw("text", { x: x(value) + dx, y: box.top - 16, "text-anchor": anchor }, label);
+  }
+  for (const [, color, column] of series) {
+    draw("polyline", { points: rows.map((row) => `${x(row[0])},${y(row[column])}`).join(" "), fill: "none",
+      stroke: `var(--${color})`, "stroke-width": 2.5, "stroke-linejoin": "round", "stroke-linecap": "round" });
+  }
+  for (const [label, at, column, dx, dy, anchor] of [["NO-GO", 0.2, 3, 0, 20, "start"], ["GO", 0.6, 1, 0, 20, "middle"], ["CONSIDER", 0.45, 2, 12, -4, "start"]]) {
+    const row = rows.find((candidate) => Math.abs(candidate[0] - at) < 1e-9);
+    draw("text", { class: "name", x: x(at) + dx, y: y(row[column]) + dy, "text-anchor": anchor }, label);
+  }
+  hair = draw("line", { y1: box.top, y2: box.bottom, stroke: "var(--soft)", visibility: "hidden" });
+  dots = series.map(([, color]) => draw("circle", { r: 5, fill: `var(--${color})`, stroke: "var(--page)", "stroke-width": 2, visibility: "hidden" }));
+  if (shown >= 0) show(shown);
+}
+function show(index) {
+  shown = Math.max(0, Math.min(rows.length - 1, index));
+  const row = rows[shown];
+  hair.setAttribute("x1", x(row[0])); hair.setAttribute("x2", x(row[0]));
+  hair.setAttribute("visibility", "visible");
+  dots.forEach((dot, i) => {
+    dot.setAttribute("cx", x(row[0])); dot.setAttribute("cy", y(row[series[i][2]]));
+    dot.setAttribute("visibility", "visible");
+  });
+  tip.replaceChildren(`True response rate ${Math.round(100 * row[0])}%`);
+  for (const [label, color, column] of series) {
+    const line = document.createElement("div");
+    const key = document.createElement("i");
+    key.style.borderColor = `var(--${color})`;
+    const value = document.createElement("b");
+    value.textContent = percent(row[column]);
+    line.append(key, value, ` ${label}`);
+    tip.append(line);
+  }
+  tip.hidden = false;
+  const beside = x(row[0]) < svg.clientWidth / 2 ? x(row[0]) + 12 : x(row[0]) - tip.offsetWidth - 12;
+  const below = svg.getBoundingClientRect().top - svg.parentElement.getBoundingClientRect().top;
+  tip.style.top = `${below + box.top + 26}px`;
+  tip.style.left = `${Math.max(0, Math.min(svg.clientWidth - tip.offsetWidth, beside))}px`;
+}
+function hide() {
+  shown = -1; tip.hidden = true;
+  for (const mark of [hair, ...dots]) mark.setAttribute("visibility", "hidden");
+}
+svg.addEventListener("pointermove", (event) => {
+  const place = (event.clientX - svg.getBoundingClientRect().left - box.left) / (box.right - box.left);
+  show(Math.round(place * (rows.length - 1)));
+});
+svg.addEventListener("pointerleave", hide);
+svg.addEventListener("blur", hide);
+svg.addEventListener("focus", () => show(shown < 0 ? 0 : shown));
+svg.addEventListener("keydown", (event) => {
+  if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+  event.preventDefault();
+  show(shown + (event.key === "ArrowRight" ? 1 : -1));
+});
+new ResizeObserver(render).observe(svg.parentElement);
+render();
+</script>
+</body>
+</html>
